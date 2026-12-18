@@ -10,6 +10,6 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <Authors>Neil Colvin</Authors>
     <Copyright>Copyright © 2026 Neil Colvin</Copyright>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
   </PropertyGroup>
 </Project>

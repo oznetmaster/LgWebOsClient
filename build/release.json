@@ -12,7 +12,8 @@
         "net10.0"
       ],
       "project": "src/LgWebOsClient/LgWebOsClient.csproj",
-      "symbols": true
+      "symbols": true,
+      "assembly": "LgWebOs.Client"
     }
   ],
   "applications": [],
