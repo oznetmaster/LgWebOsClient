@@ -1,0 +1,42 @@
+# Copyright (c) 2026 Neil Colvin. MIT License. See LICENSE.
+name: Build and publish documentation
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oznetmaster/BuildAutomation/.github/actions/documentation-build@dd6056146da4424c996c0c3a0f98651e16209098
+        with:
+          site: artifacts/docs-site
+          configure-pages: 'false'
+          upload-pages: ${{ github.event_name != 'pull_request' }}
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment

@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "tasks": {
+    "unit-tests": {
+      "commands": [
+        {
+          "executable": "dotnet",
+          "arguments": ["restore", "LgWebOsClient.slnx", "--locked-mode"]
+        },
+        {
+          "executable": "dotnet",
+          "arguments": ["format", "whitespace", "LgWebOsClient.slnx", "--no-restore", "--verify-no-changes"]
+        },
+        {
+          "executable": "dotnet",
+          "arguments": ["build", "LgWebOsClient.slnx", "-c", "Release", "--no-restore", "-p:ContinuousIntegrationBuild=true"]
+        },
+        {
+          "executable": "dotnet",
+          "arguments": ["test", "LgWebOsClient.slnx", "-c", "Release", "--no-build", "--no-restore"]
+        }
+      ]
+    },
+    "release-assets": {
+      "commands": [
+        {
+          "executable": "pwsh",
+          "arguments": [
+            "-NoProfile",
+            "-File",
+            "${env:BUILD_AUTOMATION_COMPONENT_ROOT}/ReleasePublishing/Stage-Release.ps1",
+            "-Root",
+            ".",
+            "-Version",
+            "${env:RELEASE_VERSION}"
+          ]
+        }
+      ]
+    },
+    "xml-documentation": {
+      "commands": [
+        { "executable": "dotnet", "arguments": ["--version"] }
+      ]
+    },
+    "documentation": {
+      "commands": [
+        {
+          "executable": "pwsh",
+          "arguments": ["-NoProfile", "-File", "build/Build-Documentation.ps1"]
+        }
+      ],
+      "documentation": {
+        "config": "docfx/docfx.json",
+        "site": "artifacts/docs-site",
+        "title": "LgWebOsClient"
+      }
+    }
+  },
+  "xmlDocumentation": {
+    "projects": ["src/LgWebOsClient/LgWebOsClient.csproj"]
+  }
+}

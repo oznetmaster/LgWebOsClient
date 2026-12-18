@@ -1,0 +1,20 @@
+# Copyright (c) 2026 Neil Colvin. MIT License. See LICENSE.
+name: Offline tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oznetmaster/BuildAutomation@dd6056146da4424c996c0c3a0f98651e16209098
+        with:
+          task: unit-tests

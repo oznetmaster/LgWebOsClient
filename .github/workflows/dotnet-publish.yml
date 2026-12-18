@@ -1,0 +1,77 @@
+# Copyright (c) 2026 Neil Colvin. MIT License. See LICENSE.
+name: Publish public library release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Three-part public version
+        required: true
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: public-release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Resolve public version
+        id: version
+        shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          $version = if ($env:GITHUB_EVENT_NAME -eq 'push') { $env:GITHUB_REF_NAME -creplace '^v', '' } else { $env:REQUESTED_VERSION }
+          if ($version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') { throw 'Use a canonical three-part stable public version.' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: oznetmaster/BuildAutomation/.github/actions/release-prepare@dd6056146da4424c996c0c3a0f98651e16209098
+        with:
+          version: ${{ steps.version.outputs.version }}
+      - uses: oznetmaster/BuildAutomation@dd6056146da4424c996c0c3a0f98651e16209098
+        with:
+          task: unit-tests
+      - uses: oznetmaster/BuildAutomation@dd6056146da4424c996c0c3a0f98651e16209098
+        with:
+          task: documentation
+      - uses: oznetmaster/BuildAutomation@dd6056146da4424c996c0c3a0f98651e16209098
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        with:
+          task: release-assets
+      - uses: oznetmaster/BuildAutomation/.github/actions/release-freeze@dd6056146da4424c996c0c3a0f98651e16209098
+        with:
+          version: ${{ steps.version.outputs.version }}
+
+  publish:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: oznetmaster/BuildAutomation/.github/actions/release-publish@3227d67806b1f42cea26c1ecb0d0fc0f4ed0cf10
+        with:
+          version: ${{ needs.build.outputs.version }}

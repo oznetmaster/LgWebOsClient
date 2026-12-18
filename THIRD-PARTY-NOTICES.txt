@@ -1,0 +1,3 @@
+The library depends on System.Text.Json and its framework support packages.
+Copyright .NET Foundation and Contributors. See the MIT license and package
+notices under licenses, and ATTRIBUTIONS.md for protocol references.

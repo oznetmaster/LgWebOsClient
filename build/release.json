@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "name": "LgWebOsClient",
+  "versionFile": "Directory.Build.props",
+  "versionXPath": "/Project/PropertyGroup/Version",
+  "notesFile": "release-notes/v{version}.md",
+  "packages": [
+    {
+      "id": "LgWebOsClient",
+      "frameworks": [
+        "net472",
+        "net10.0"
+      ],
+      "project": "src/LgWebOsClient/LgWebOsClient.csproj",
+      "symbols": true
+    }
+  ],
+  "applications": [],
+  "documents": [
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "ATTRIBUTIONS.md",
+    "THIRD-PARTY-NOTICES.txt",
+    "licenses"
+  ],
+  "rawLibraries": false,
+  "libraryArchive": false
+}

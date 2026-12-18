@@ -1,0 +1,27 @@
+{
+  "metadata": [
+    {
+      "src": [{ "src": "..", "files": ["src/LgWebOsClient/LgWebOsClient.csproj"] }],
+      "dest": "api",
+      "properties": { "TargetFramework": "net10.0", "Configuration": "Release" },
+      "disableGitFeatures": true
+    }
+  ],
+  "build": {
+    "content": [
+      { "files": ["index.md", "toc.yml", "guides/index.md", "reference/index.md", "api/*.yml"] },
+      { "src": "..", "files": ["README.md", "ATTRIBUTIONS.md", "CHANGELOG.md", "release-notes/*.md"] }
+    ],
+    "resource": [
+      { "src": "..", "files": ["LICENSE", "THIRD-PARTY-NOTICES.txt", "licenses/*"] }
+    ],
+    "dest": "../artifacts/docs-site",
+    "globalMetadata": {
+      "_appName": "LgWebOsClient",
+      "_appTitle": "LgWebOsClient",
+      "_appFooter": "Copyright (c) 2026 Neil Colvin.",
+      "_enableSearch": true
+    },
+    "template": ["default", "modern"]
+  }
+}

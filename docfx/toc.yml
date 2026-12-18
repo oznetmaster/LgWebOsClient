@@ -1,0 +1,12 @@
+- name: Home
+  href: index.md
+- name: Guides
+  href: guides/index.md
+- name: API Reference
+  href: reference/index.md
+- name: Attributions
+  href: ../ATTRIBUTIONS.md
+- name: GitHub
+  href: https://github.com/oznetmaster/LgWebOsClient
+- name: NuGet
+  href: https://www.nuget.org/packages/LgWebOsClient
