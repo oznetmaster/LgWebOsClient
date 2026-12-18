@@ -340,6 +340,7 @@ public sealed class TvCommandException : IOException
 	internal TvCommandException (string endpoint, string? error) : base ($"The TV rejected the SSAP {endpoint} command.")
 		=> PairingRejected = endpoint == "register" && error != null;
 	/// <summary>Indicates that registration reported an error for an existing pairing.</summary>
+	/// <value>Indicates that registration reported an error for an existing pairing.</value>
 	public bool PairingRejected
 		{
 		get;
@@ -366,21 +367,25 @@ public sealed class TvFeedback
 		Muted = mute;
 		}
 	/// <summary>The active application ID, if available.</summary>
+	/// <value>The active application ID, if available.</value>
 	public string? Foreground
 		{
 		get;
 		}
 	/// <summary>The reported power state, if available.</summary>
+	/// <value>The reported power state, if available.</value>
 	public TvPower? Power
 		{
 		get;
 		}
 	/// <summary>The reported volume from zero to 100, if available.</summary>
+	/// <value>The reported volume from zero to 100, if available.</value>
 	public int? Volume
 		{
 		get;
 		}
 	/// <summary>The reported mute state, if available.</summary>
+	/// <value>The reported mute state, if available.</value>
 	public bool? Muted
 		{
 		get;
@@ -642,6 +647,7 @@ internal sealed class TvVolume
 public sealed class TvInput
 	{
 	/// <summary>The advertised input id, if available.</summary>
+	/// <value>The advertised input id, if available.</value>
 	[JsonPropertyName ("id")]
 	[JsonInclude]
 	public string? Id
@@ -649,6 +655,7 @@ public sealed class TvInput
 		get; internal set;
 		}
 	/// <summary>The advertised input appId, if available.</summary>
+	/// <value>The advertised input appId, if available.</value>
 	[JsonPropertyName ("appId")]
 	[JsonInclude]
 	public string? AppId
@@ -656,6 +663,7 @@ public sealed class TvInput
 		get; internal set;
 		}
 	/// <summary>The advertised input label, if available.</summary>
+	/// <value>The advertised input label, if available.</value>
 	[JsonPropertyName ("label")]
 	[JsonInclude]
 	public string? Label
