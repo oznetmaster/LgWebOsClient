@@ -23,6 +23,7 @@ public sealed class TvProtocol : IDisposable
 	private TvCommandException? _powerRejection;
 
 	/// <summary>Latest rejection per endpoint on this connection, including requests with a successful fallback. No registration data.</summary>
+	/// <value>The current session's latest rejection for each endpoint.</value>
 	public IReadOnlyDictionary<string, TvCommandException> Rejections => _rejections;
 
 	private readonly Dictionary<string, TvCommandException> _rejections = new ();
@@ -364,6 +365,7 @@ public sealed class TvCommandException : IOException
 		}
 
 	/// <summary>Untrusted diagnostic text from the TV for non-registration commands. Do not log verbatim.</summary>
+	/// <value>The device's error text, or null when absent or excluded for registration.</value>
 	public string? DeviceError
 		{
 		get;
@@ -405,12 +407,14 @@ public sealed class TvFeedback
 		get;
 		}
 	/// <summary>Exact state field before normalization, including ambiguous or unrecognized states. Null when absent.</summary>
+	/// <value>The original power-state string, or null when no state was returned.</value>
 	public string? RawPowerState
 		{
 		get;
 		}
 
 	/// <summary>Rejection responsible for the foreground fallback on this connection, if any.</summary>
+	/// <value>The power query rejection, or null when the query was not rejected.</value>
 	public TvCommandException? PowerRejection
 		{
 		get;

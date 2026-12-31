@@ -19,7 +19,7 @@ The first connection requires confirmation on the television. Each television ha
 
 Commands are issued sequentially per connected session. Use a different connection/session for each TV. Feedback fields are nullable when an endpoint or value is unavailable.
 
-In the `1.1.0-standby.1` prerelease, `TvFeedback.RawPowerState` preserves the exact reported power-state text, including an unrecognized state. `PowerRejection` identifies a rejected power query. `TvProtocol.Rejections` reports the latest rejection by endpoint for the current session. Treat `TvCommandException.DeviceError` as untrusted diagnostic text and avoid logging it verbatim.
+Since version 1.1.0, `TvFeedback.RawPowerState` preserves the exact reported power-state text, including an unrecognized state. `PowerRejection` identifies a rejected power query. `TvProtocol.Rejections` reports the latest rejection by endpoint for the current session. Treat `TvCommandException.DeviceError` as untrusted diagnostic text and avoid logging it verbatim.
 
 ## Power and input
 

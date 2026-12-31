@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/oznetmaster/LgWebOsClient/releases/tag/v1.1.0)
+
+- Expose original power-state text and distinguish an unknown power state from a rejected power-state query.
+- Expose the latest rejected request per endpoint and retain available volume or mute feedback when an audio fallback returns incomplete data or rejects the request.
+- Complete the XML API documentation for the new feedback and diagnostic properties. Built and packaged from the reviewed source using the standard stable-release workflow.
+
+See the [release notes](release-notes/v1.1.0.md).
+
 ## [1.1.0-standby.1](https://github.com/oznetmaster/LgWebOsClient/releases/tag/v1.1.0-standby.1)
 
 - Expose the original power-state text and distinguish an unknown power state from a rejected power-state request.

@@ -265,12 +265,20 @@ public sealed class WebOsProtocolTests
 					}
 				if (i >= 18 && !returning && endpoint == "ssap://audio/getStatus")
 					{
-					await ReplyAsync (socket, id, new { returnValue = true, volume }, token);
+					await ReplyAsync (socket, id, new
+						{
+						returnValue = true,
+						volume
+						}, token);
 					continue;
 					}
 				if (i >= 18 && !returning && endpoint == "ssap://audio/getVolume")
 					{
-					await ReplyAsync (socket, id, new { returnValue = i < 22, muted }, token);
+					await ReplyAsync (socket, id, new
+						{
+						returnValue = i < 22,
+						muted
+						}, token);
 					continue;
 					}
 				object reply = endpoint switch
