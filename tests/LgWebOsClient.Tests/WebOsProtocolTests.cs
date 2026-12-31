@@ -18,6 +18,18 @@ namespace LgWebOsClient.Tests;
 [TestFixture]
 public sealed class WebOsProtocolTests
 	{
+	[TestCase ("Active Standby")]
+	[TestCase ("  unknown power  ")]
+	[TestCase (null)]
+	public void KeepsUnknownPowerDistinctFromRejectedQueries (string? state)
+		{
+		var feedback = new TvFeedback ("foreground", state, null, null, null);
+		Assert.That (feedback.RawPowerState, Is.EqualTo (state));
+		Assert.That (feedback.Power, Is.Null);
+		Assert.That (feedback.PowerRejection, Is.Null);
+		Assert.That (new TvCommandException ("register", "sensitive").DeviceError, Is.Null);
+		}
+
 	[Test]
 	public async Task PairingRediscoveryAndTvControl ()
 		{
@@ -67,6 +79,7 @@ public sealed class WebOsProtocolTests
 				var inputs = await protocol.GetHdmiInputsAsync (cancel.Token);
 				Check (inputs.Select (i => i.Id).SequenceEqual (new[] { "HDMI_1", "HDMI_7" }), "dynamic HDMI list without fixed socket count");
 				var first = await protocol.ReadFeedbackAsync (cancel.Token);
+				Check (first.RawPowerState == "Active" && first.PowerRejection == null, "raw power");
 				Check (first.Power == TvPower.On && first.Foreground == "first-hdmi-app" && first.Volume == 12 && first.Muted == true, "initial confirmed state");
 				await protocol.SetInputAsync ("HDMI_7", cancel.Token);
 				await protocol.SetVolumeAsync (27, cancel.Token);
@@ -80,12 +93,18 @@ public sealed class WebOsProtocolTests
 					Check (await protocol.GetSoundOutputAsync (cancel.Token) == output, "confirmed sound output " + output);
 					}
 				await protocol.TurnOffAsync (cancel.Token);
+				var partial = await protocol.ReadFeedbackAsync (cancel.Token);
+				Check (partial.Power == null && partial.RawPowerState == "Active Standby", "standby state retained");
+				Check (partial.Volume == 27 && partial.Muted == false, "partial audio retained");
+				var rejected = await protocol.ReadAudioAsync (cancel.Token);
+				Check (rejected.Volume == 27 && rejected.Muted == null, "failed fallback retains primary");
 				}
 			await firstDevice;
 			Task oldDevice = FakeTvAsync (listener, certificate, true, cancel.Token);
 			using (var protocol = await ConnectToFakeAsync (oldDevice, port))
 				{
 				var legacy = await protocol.ReadFeedbackAsync (cancel.Token);
+				Check (legacy.RawPowerState == null && legacy.PowerRejection != null && protocol.Rejections.Count == 2, "rejected feedback endpoints");
 				Check (legacy.Power == TvPower.On && legacy.Volume == 12 && legacy.Muted == true, "fallback on missing power and audio status endpoints");
 				Check (await protocol.GetSoundOutputAsync (cancel.Token) == "tv_speaker", "legacy sound-output endpoint");
 				}
@@ -230,7 +249,7 @@ public sealed class WebOsProtocolTests
 			bool muted = true;
 			string foreground = "first-hdmi-app";
 			string soundOutput = "tv_speaker";
-			for (int i = 0; i < (returning ? 6 : 18); i++)
+			for (int i = 0; i < (returning ? 6 : 24); i++)
 				{
 				JsonElement next = await ReceiveAsync (socket, token);
 				string id = next.GetProperty ("id").GetString ()!;
@@ -242,6 +261,16 @@ public sealed class WebOsProtocolTests
 						{
 						returnValue = false
 						}, token, "error");
+					continue;
+					}
+				if (i >= 18 && !returning && endpoint == "ssap://audio/getStatus")
+					{
+					await ReplyAsync (socket, id, new { returnValue = true, volume }, token);
+					continue;
+					}
+				if (i >= 18 && !returning && endpoint == "ssap://audio/getVolume")
+					{
+					await ReplyAsync (socket, id, new { returnValue = i < 22, muted }, token);
 					continue;
 					}
 				object reply = endpoint switch
@@ -257,7 +286,7 @@ public sealed class WebOsProtocolTests
 						}
 							},
 						"ssap://com.webos.applicationManager/getForegroundAppInfo" => new { returnValue = true, appId = foreground },
-						"ssap://com.webos.service.tvpower/power/getPowerState" => new { returnValue = true, state = "Active" },
+						"ssap://com.webos.service.tvpower/power/getPowerState" => new { returnValue = true, state = i >= 18 ? "Active Standby" : "Active" },
 						"ssap://audio/getStatus" => new { returnValue = true, volumeStatus = new { volume, muteStatus = muted } },
 						"ssap://audio/getVolume" => new { returnValue = true, volume, muted },
 						"ssap://audio/getSoundOutput" or "ssap://com.webos.service.apiadapter/audio/getSoundOutput" => new { returnValue = true, soundOutput },

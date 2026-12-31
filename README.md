@@ -19,6 +19,8 @@ The first connection requires confirmation on the television. Each television ha
 
 Commands are issued sequentially per connected session. Use a different connection/session for each TV. Feedback fields are nullable when an endpoint or value is unavailable.
 
+In the `1.1.0-standby.1` prerelease, `TvFeedback.RawPowerState` preserves the exact reported power-state text, including an unrecognized state. `PowerRejection` identifies a rejected power query. `TvProtocol.Rejections` reports the latest rejection by endpoint for the current session. Treat `TvCommandException.DeviceError` as untrusted diagnostic text and avoid logging it verbatim.
+
 ## Power and input
 
 Use a reported input ID from GetHdmiInputsAsync with SetInputAsync. TurnOffAsync requests standby. To wake a television which supports Wake-on-LAN, parse its MAC address using TryMac and pass the resulting bytes and an appropriate local IPv4 destination to WakeAsync.
@@ -29,4 +31,4 @@ If the physical TV MAC is supplied to TvConnection and the configured IPv4 addre
 
 ReadAudioAsync returns the reported volume and mute. SetVolumeAsync, ChangeVolumeAsync and SetMuteAsync control the TV audio. GetSoundOutputAsync and SetSoundOutputAsync support model-dependent speaker selection including tv_speaker, external_arc and external_optical.
 
-See the [API documentation](https://oznetmaster.github.io/LgWebOsClient/) and [attributions](ATTRIBUTIONS.md).
+See the [API documentation](https://oznetmaster.github.io/LgWebOsClient/), [changelog](CHANGELOG.md) and [attributions](ATTRIBUTIONS.md).

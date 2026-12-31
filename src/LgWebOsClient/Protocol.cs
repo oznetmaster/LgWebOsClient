@@ -20,7 +20,12 @@ public sealed class TvProtocol : IDisposable
 	private readonly TvSocket _socket;
 	private int _requestNumber;
 	private bool _alternateAudio;
-	private bool _powerQueryUnsupported;
+	private TvCommandException? _powerRejection;
+
+	/// <summary>Latest rejection per endpoint on this connection, including requests with a successful fallback. No registration data.</summary>
+	public IReadOnlyDictionary<string, TvCommandException> Rejections => _rejections;
+
+	private readonly Dictionary<string, TvCommandException> _rejections = new ();
 	private string? _soundOutputEndpoint = "com.webos.service.apiadapter/audio/getSoundOutput";
 
 	private TvProtocol (TvSocket socket) => _socket = socket;
@@ -114,15 +119,18 @@ public sealed class TvProtocol : IDisposable
 		string? app = await ReadForegroundAsync (token).ConfigureAwait (false);
 		string? power = null;
 		phase?.Invoke ("power state read");
-		if (!_powerQueryUnsupported)
+		if (_powerRejection == null)
 			try
 				{
 				power = (await RequestAsync ("com.webos.service.tvpower/power/getPowerState", token).ConfigureAwait (false)).State;
 				}
-			catch (TvCommandException) { _powerQueryUnsupported = true; }
+			catch (TvCommandException rejection)
+				{
+				_powerRejection = rejection;
+				}
 		phase?.Invoke ("audio state read");
 		(int? volume, bool? mute) = await ReadAudioAsync (token).ConfigureAwait (false);
-		return new TvFeedback (app, ParsePower (power, _powerQueryUnsupported && !string.IsNullOrEmpty (app)), volume, mute);
+		return new TvFeedback (app, power, _powerRejection, volume, mute);
 		}
 
 	/// <summary>Reads the active app ID, including the HDMI input app when one is selected.</summary>
@@ -142,20 +150,25 @@ public sealed class TvProtocol : IDisposable
 	/// <returns>A nullable volume and mute pair.</returns>
 	public async Task<(int? Volume, bool? Muted)> ReadAudioAsync (CancellationToken token)
 		{
+		(int? Volume, bool? Muted) primary = default;
 		if (!_alternateAudio)
 			try
 				{
 				TvPayload audio = await RequestAsync ("audio/getStatus", token).ConfigureAwait (false);
-				var values = ReadAudioValues (audio);
-				if (values.Item1.HasValue && values.Item2.HasValue)
-					return values;
+				primary = ReadAudioValues (audio);
+				if (primary.Volume.HasValue && primary.Muted.HasValue)
+					return primary;
 				}
 			catch (TvCommandException) { _alternateAudio = true; }
 		try
 			{
-			return ReadAudioValues (await RequestAsync ("audio/getVolume", token).ConfigureAwait (false));
+			var fallback = ReadAudioValues (await RequestAsync ("audio/getVolume", token).ConfigureAwait (false));
+			return (fallback.Item1 ?? primary.Volume, fallback.Item2 ?? primary.Muted);
 			}
-		catch (TvCommandException) { return (null, null); }
+		catch (TvCommandException)
+			{
+			return primary;
+			}
 		}
 
 	internal static (int?, bool?) ReadAudioValues (TvPayload payload)
@@ -273,7 +286,11 @@ public sealed class TvProtocol : IDisposable
 				continue;
 			var payload = response.Payload;
 			if (response.Type == "error" || payload?.ReturnValue == false)
-				throw new TvCommandException (endpoint, response.Error);
+				{
+				var rejection = new TvCommandException (endpoint, response.Error);
+				_rejections[endpoint] = rejection;
+				throw rejection;
+				}
 			if (response.Type != "response" || payload == null)
 				throw new IOException ("Invalid SSAP reply.");
 			return payload;
@@ -338,7 +355,20 @@ public sealed class TvProtocol : IDisposable
 public sealed class TvCommandException : IOException
 	{
 	internal TvCommandException (string endpoint, string? error) : base ($"The TV rejected the SSAP {endpoint} command.")
-		=> PairingRejected = endpoint == "register" && error != null;
+		{
+		PairingRejected = endpoint == "register" && error != null;
+		if (endpoint != "register")
+			{
+			DeviceError = error;
+			}
+		}
+
+	/// <summary>Untrusted diagnostic text from the TV for non-registration commands. Do not log verbatim.</summary>
+	public string? DeviceError
+		{
+		get;
+		}
+
 	/// <summary>Indicates that registration reported an error for an existing pairing.</summary>
 	/// <value>Indicates that registration reported an error for an existing pairing.</value>
 	public bool PairingRejected
@@ -359,10 +389,12 @@ public enum TvPower
 /// <summary>A snapshot of the feedback returned by a television. Missing fields are null.</summary>
 public sealed class TvFeedback
 	{
-	internal TvFeedback (string? foreground, TvPower? power, int? volume, bool? mute)
+	internal TvFeedback (string? foreground, string? rawPower, TvCommandException? rejection, int? volume, bool? mute)
 		{
 		Foreground = foreground;
-		Power = power;
+		RawPowerState = rawPower;
+		PowerRejection = rejection;
+		Power = TvProtocol.ParsePower (rawPower, rejection != null && !string.IsNullOrEmpty (foreground));
 		Volume = volume;
 		Muted = mute;
 		}
@@ -372,6 +404,18 @@ public sealed class TvFeedback
 		{
 		get;
 		}
+	/// <summary>Exact state field before normalization, including ambiguous or unrecognized states. Null when absent.</summary>
+	public string? RawPowerState
+		{
+		get;
+		}
+
+	/// <summary>Rejection responsible for the foreground fallback on this connection, if any.</summary>
+	public TvCommandException? PowerRejection
+		{
+		get;
+		}
+
 	/// <summary>The reported power state, if available.</summary>
 	/// <value>The reported power state, if available.</value>
 	public TvPower? Power
