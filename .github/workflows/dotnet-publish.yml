@@ -2,13 +2,17 @@
 name: Publish public library release
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', '!v1.1.0-standby.1']
   workflow_dispatch:
     inputs:
       version:
-        description: Three-part public version
+        description: Three-part public version, or the verified 1.1.0-standby.1 promotion
         required: true
         type: string
+      publish_frozen_prerelease:
+        description: Publish the verified standby pre-release to NuGet after its checks
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,6 +23,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch' || inputs.version != '1.1.0-standby.1'
     runs-on: windows-latest
     timeout-minutes: 25
     outputs:
@@ -75,3 +80,41 @@ jobs:
       - uses: oznetmaster/BuildAutomation/.github/actions/release-publish@3227d67806b1f42cea26c1ecb0d0fc0f4ed0cf10
         with:
           version: ${{ needs.build.outputs.version }}
+
+  frozen-standby-prerelease:
+    if: github.event_name == 'workflow_dispatch' && inputs.version == '1.1.0-standby.1'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify frozen library and execute regressions
+        id: frozen
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: ./build/Verify-StandbyPrerelease.ps1
+      - name: Authenticate to NuGet
+        if: inputs.publish_frozen_prerelease
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841
+        id: nuget
+        with:
+          user: oznetmaster
+      - name: Publish verified package
+        if: inputs.publish_frozen_prerelease
+        shell: pwsh
+        env:
+          PACKAGE_PATH: ${{ steps.frozen.outputs.path }}
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push $env:PACKAGE_PATH --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --no-symbols
+          if ($LASTEXITCODE -ne 0) { throw 'NuGet did not accept the frozen pre-release.' }
